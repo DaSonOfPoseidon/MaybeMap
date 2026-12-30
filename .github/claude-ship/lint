@@ -25,3 +25,9 @@ ban paired-agg warn *.py,!tests/* '(^|[^[:alnum:]_])[[:alnum:]_]*([Ll]at(itude)?
 # pitfall: A secret quoted back in an error message -> none: from exc is idiomatic; a line rule would flag correct chaining.
 # pitfall: A spy test that never sees the path it claims to cover -> none: the spy's blind spot is a test-design check, not one line.
 # pitfall: Aggregating paired columns independently -> paired-agg
+# pitfall: A style key taken from a different variable -> none: which variable feeds a style is data flow, not one line.
+# pitfall: An override row that matches nothing is silently dropped -> none: an unreported leftover is a missing check, not one line.
+# pitfall: An import that guesses or overwrites instead of skipping -> none: guess-versus-skip is behaviour in importNotes, not one line.
+# pitfall: A layout change that leaves old offsets behind -> none: stale offsets need a layout check against CSS, not one line.
+# pitfall: A doc that says a check enforces more than it does -> none: "enforced" is correct for full checks; the overclaim is judgement.
+# pitfall: Page text that a new feature makes false -> none: stale page text is a reading task, not a literal signature.
