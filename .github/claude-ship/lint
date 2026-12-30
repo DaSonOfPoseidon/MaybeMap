@@ -4,6 +4,9 @@
 # Untrusted text reaches the page (AGENTS.md › Project invariants)
 ban raw-html warn maybemap/web/*.js '(innerHTML|outerHTML)[[:space:]]*([+]|\|\||&&|\?\?)?=([^=]|$)|insertAdjacentHTML\(' -- Put text in with textContent or esc(); raw HTML only for values validated first (hex colors), and say so in the PR.
 
+# The page's one view-time lookup is the OSRM route (AGENTS.md › Project invariants)
+ban view-time-request warn maybemap/web/*.js '(^|[^[:alnum:]_])(fetch[[:space:]]*\(|XMLHttpRequest|sendBeacon|WebSocket)' unless 'routeUrl\(' -- The only view-time request is the OSRM route of the picked pair; bake other data into the payload.
+
 # A script or stylesheet from another host carries its integrity hash
 ban script-sri error *.html '<script[^>]*[[:space:]]src=["'']?(https?:)?//' unless 'integrity=' -- Pin the script's version and add its SRI integrity hash and crossorigin.
 ban script-sri error *.html '<link[^>]*[[:space:]]href=["'']?(https?:)?//[^>]*stylesheet|<link[^>]*stylesheet[^>]*[[:space:]]href=["'']?(https?:)?//' unless 'integrity=' -- Pin the stylesheet's version and add its SRI integrity hash and crossorigin.

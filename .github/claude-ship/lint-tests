@@ -51,3 +51,13 @@ hit no-pip docker/Dockerfile RUN ["pip", "install", "ruff"]
 hit no-pip setup.sh uv pip freeze > r.txt && pip install -r r.txt
 miss no-pip setup.sh uv --directory sub pip install -e .
 miss no-pip setup.sh uv pip --quiet install -e .
+
+hit view-time-request maybemap/web/zz.js const res = await fetch(url);
+hit view-time-request maybemap/web/zz.js window.fetch (url);
+hit view-time-request maybemap/web/zz.js const req = new XMLHttpRequest();
+hit view-time-request maybemap/web/zz.js navigator.sendBeacon(url, body);
+hit view-time-request maybemap/web/zz.js const ws = new WebSocket(url);
+miss view-time-request maybemap/web/zz.js const res = await fetch(routeUrl(D.osrmUrl, a, b), opts);
+miss view-time-request maybemap/web/zz.js refetch(pair);
+miss view-time-request maybemap/web/zz.js const prefetch = true;
+miss view-time-request tests/zz.js const res = await fetch(url);
