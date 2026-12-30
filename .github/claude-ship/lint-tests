@@ -61,3 +61,18 @@ miss view-time-request maybemap/web/zz.js const res = await fetch(routeUrl(D.osr
 miss view-time-request maybemap/web/zz.js refetch(pair);
 miss view-time-request maybemap/web/zz.js const prefetch = true;
 miss view-time-request tests/zz.js const res = await fetch(url);
+hit inline-json-escape maybemap/page.py return text.replace("</", "<\\/")
+hit inline-json-escape maybemap/payload.py body = body.replace('</', '<\\/')
+hit inline-json-escape maybemap/page.py out = out.replace( "</", "<\\/")
+miss inline-json-escape maybemap/page.py return text.replace("<", "\\u003c")
+miss inline-json-escape maybemap/page.py # text.replace("</", "<\\/") was the old escape
+miss inline-json-escape maybemap/page.py raise ValueError("do not call .replace('</', ...)")
+miss inline-json-escape tests/test_page.py return text.replace("</", "<\\/")
+
+hit paired-agg maybemap/sources/cities.py .agg(lat="first", lon="first")
+hit paired-agg maybemap/sources/cities.py .agg(SourceLat="last", SourceLon="last")
+hit paired-agg maybemap/geo.py df.agg(latitude = 'min')
+miss paired-agg maybemap/sources/cities.py .agg(City=("City", "first"), State=("State", "first"))
+miss paired-agg maybemap/sources/cities.py # .agg(lat="first", lon="first") took one row's latitude
+miss paired-agg maybemap/sources/cities.py raise ValueError("never agg(lat="first") here")
+miss paired-agg tests/test_cities.py .agg(lat="first", lon="first")
