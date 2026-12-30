@@ -315,6 +315,8 @@ def build(
     # Read first: a bad BRAND_* value or a missing logo or font stops the build here,
     # before any geocoding, boundary or routing lookup runs
     branding = branding or load_branding()
+    # The same goes for a bad OSRM_URL
+    osrm_url = routing.osrm_url()
     zones = load_kmz_zones(kmz_path)
     points, ordered_groups = load_city_points(city_path)
     colors = region_colors(ordered_groups)
@@ -356,6 +358,7 @@ def build(
     return {
         "title": branding.title,
         "builtAt": datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "osrmUrl": osrm_url,
         "zones": build_zones(zones),
         "regions": [{"name": g, "color": colors[g]} for g in ordered_groups],
         "cities": cities,

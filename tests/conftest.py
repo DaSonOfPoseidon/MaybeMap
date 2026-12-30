@@ -6,7 +6,7 @@ import zipfile
 import pandas as pd
 import pytest
 
-from maybemap import geocoding
+from maybemap import geocoding, routing
 from maybemap.states import state_full
 
 # City, State, Group, Customers, Service Mix, lat, lon. The last entry sits well
@@ -79,8 +79,6 @@ def city_csv(tmp_path):
 def no_network(monkeypatch):
     # .env may hold a real Geoapify key, so an unstubbed lookup would really go
     # out. Any call that reaches the network fails the test instead.
-    from maybemap import routing
-
     def refuse(*args, **kwargs):
         raise AssertionError("a test reached the network; stub the lookup")
 
@@ -99,6 +97,13 @@ def neutral_branding(monkeypatch):
         v for v, _ in branding.COLORS.values()
     ]:
         monkeypatch.delenv(var, raising=False)
+
+
+@pytest.fixture(autouse=True)
+def default_osrm_server(monkeypatch):
+    # A developer's .env OSRM_URL must never change what the tests see. Importing
+    # routing, above, is what loads .env, so it has already happened
+    monkeypatch.delenv("OSRM_URL", raising=False)
 
 
 @pytest.fixture(autouse=True)

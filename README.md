@@ -10,7 +10,8 @@ uv run python buildMap.py        # -> output/maybe_map.html
 ```
 
 The output is a single self-contained file. Open it in a browser, or send it to someone.
-It needs internet access only for Leaflet and the basemap tiles. Drive times are baked in.
+It needs internet access only for Leaflet, the basemap tiles and the route line of a picked
+destination. Drive times are baked in.
 
 ## Folders
 
@@ -20,7 +21,7 @@ maybemap/                # the build
   config.py              # every path and setting
   sources/               # readers: KMZ zones, city export, dispatch roster
   geocoding.py           # Geoapify + OSM boundary lookups (cached)
-  routing.py             # OSRM drive-time matrix and tech-to-town table (cached)
+  routing.py             # OSRM server, drive-time matrix and tech-to-town table (cached)
   payload.py             # everything the page draws, as one JSON document
   page.py                # inlines payload + web/ into the single HTML file
   web/                   # the page: template.html, app.css, app.js (Leaflet 1.9.4)
@@ -81,7 +82,8 @@ Click any dot, outline or pin to open its card. The card shows customer detail, 
 zone, the **3 closest techs** (every town gets them, timed from each tech's home town), the
 3 closest dispatch towns by drive time, Google Maps links, and **notes**. For a dispatch town, a
 **Drive time from** search sits right under the town search, above the card, for the drive time to
-any other dispatch town. Notes are saved in that browser only; use **Export CSV** to back them
+any other dispatch town. The map also draws the road route to the town picked there (see
+[Route line](#route-line)). Notes are saved in that browser only; use **Export CSV** to back them
 up or share them, and **Import** to load them elsewhere. Imports also accept the old
 dispatch map's `Market, Notes` export.
 
@@ -115,7 +117,7 @@ nothing company-specific is committed. Every variable is optional.
 | `BRAND_FONT_HEADING`, `BRAND_FONT_BODY` | `.woff2` fonts (variable fonts cover every weight) |
 
 Colors must be hex (`#20245C`). Paths are relative to the project root. The logo and fonts
-are inlined into the page, so it still loads nothing but Leaflet and the tiles. A bad color
+are inlined into the page, so branding adds nothing for it to load. A bad color
 or a missing file stops the build before any lookups run, and names the variable.
 
 ## Which towns are in the dispatch set
@@ -151,7 +153,7 @@ hub).
 
 ## Drive times
 
-Drive times come from OSRM's public `table` service, using the fastest route between town
+Drive times come from OSRM's `table` service, using the fastest route between town
 centers with no live traffic. They are fetched **at build time** and cached per pair in
 `cache/osrm_matrix.json`. A rebuild with the same towns makes no requests. A new town
 only needs its own row and column fetched, sent in blocks of up to 50 places
@@ -162,7 +164,37 @@ the same way, so the first build after upgrading makes a one-time batch of reque
 new tech town only needs its own row. If OSRM cannot answer, the build stops
 rather than write a map with missing drive times.
 
-The route lines are straight connectors. They are not road shapes.
+The dispatch mode's lines (closest town, nearest tech, the selected town's closest) are
+straight connectors. They are not road shapes.
+
+## Route line
+
+With a town open and a destination picked under **Drive time from**, the map draws the road
+route between them as a magenta line, and the legend names it "Driving route". It shows
+whichever layers are on, and picking a destination zooms to it.
+
+This is the one thing the page asks for while it is viewed, apart from Leaflet and the
+tiles. The viewer's browser sends the OSRM server the coordinates of those two town
+centers (the open town's and the destination's), and nothing about customers, techs or
+notes. Like any web request, it also shows the server the viewer's IP address. A loaded
+route is kept until the page is closed. If the server does not answer within 15 seconds,
+or answers with an error, the sidebar says the route line could not be loaded and offers
+**Retry**; the miles and minutes stay, since they were baked in by the build.
+
+## Using another OSRM server
+
+Both the build's drive times and the page's route line use the public OSRM demo server,
+`https://router.project-osrm.org`. To use another, set `OSRM_URL` in `.env` (a path
+prefix is kept, such as `https://maps.example.com/osrm`) and rebuild.
+
+- The page asks the server from each viewer's browser, so it has to be reachable from
+  there, not just from the build machine, and it has to allow cross-origin requests (stock
+  OSRM does).
+- The address is readable in the page, so it can hold no user name, password, query or
+  fragment. A value that is not an `http` or `https` URL with a host stops the build before
+  any lookups run.
+- Drive times already in `cache/osrm_matrix.json` are kept after a switch. Delete that file
+  to fetch them again from the new server.
 
 ## City boundaries
 

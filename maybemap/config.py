@@ -100,7 +100,9 @@ OSM_REQUEST_TIMEOUT_S = 30
 OSM_MAX_CONSECUTIVE_FALLBACKS = 8
 
 # Drive times come from OSRM's table service, fetched at build time and cached per
-# pair, so the page never depends on the public demo server being up.
+# pair, so the page shows them whether or not the server is up. Only the route line
+# is looked up when the page is viewed. This is the public demo server; OSRM_URL in
+# .env names another one for both (routing.osrm_url).
 OSRM_BASE_URL = "https://router.project-osrm.org"
 # The demo server caps a table request at 100 coordinates; sources and destinations
 # are chunked so each request carries at most twice this many.

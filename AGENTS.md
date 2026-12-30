@@ -36,7 +36,8 @@ or anything CI already checks (formatting, lints, tests).
 - **The built map is complete or not written.** The drive-time matrix has no holes, and the
   inlined payload is strict JSON (no `NaN`, `</` escaped). At view time the only routing or
   data request the page may make is one OSRM route lookup for the start and destination the
-  viewer picked. A failed lookup says so on the card and is never shown as "no route".
+  viewer picked (partly checked by `.github/claude-ship/lint`). A failed lookup says so on the
+  card and is never shown as "no route".
   Otherwise only Leaflet (pinned version and SRI, partly checked by `.github/claude-ship/lint`)
   and basemap tiles load from the network.
 - **Untrusted text reaches the page.** That includes export fields (town, county, region

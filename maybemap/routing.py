@@ -1,12 +1,16 @@
 # Drive distance and time between dispatch places (and from tech home towns to the
 # other towns), from OSRM's table service. Fetched at build time and cached per
 # directional pair. Only rows and columns that still hold a missing pair are
-# requested, so an unchanged town list makes no requests at all.
+# requested, so an unchanged town list makes no requests at all. osrm_url() names the
+# server, for these requests and for the route line the page looks up.
 
 import json
+import os
 import time
+from urllib.parse import urlsplit
 
 import requests
+from dotenv import load_dotenv
 
 from maybemap.config import (
     CACHE_DIR,
@@ -14,13 +18,43 @@ from maybemap.config import (
     OSRM_CHUNK,
     OSRM_RETRIES,
     OSRM_RETRY_PAUSE_S,
+    PROJECT_ROOT,
 )
 from maybemap.files import write_text_atomic
+
+load_dotenv(PROJECT_ROOT / ".env")
 
 MATRIX_CACHE_PATH = CACHE_DIR / "osrm_matrix.json"
 
 SESSION = requests.Session()
 SESSION.headers.update({"User-Agent": "MaybeMap/1.0"})
+
+
+def _is_server_url(value: str) -> bool:
+    # A browser reads "\" as "/" and drops some whitespace, so neither is let through
+    if any(ch.isspace() or ch in "\\?#" or not ch.isprintable() for ch in value):
+        return False
+    try:
+        parts = urlsplit(value)
+        _ = parts.port  # raises on a port that is not a number up to 65535
+    except ValueError:
+        return False
+    return parts.scheme in ("http", "https") and bool(parts.hostname) and "@" not in parts.netloc
+
+
+def osrm_url() -> str:
+    # OSRM_URL, or the public server when it is unset or blank, without a trailing slash.
+    # The page carries it for every viewer to read, so it can hold no user name, password
+    # or query. The error never quotes it: a rejected value may be one holding a secret
+    value = os.getenv("OSRM_URL", "").strip()
+    if not value:
+        return OSRM_BASE_URL
+    if not _is_server_url(value):
+        raise ValueError(
+            "OSRM_URL must be an http(s) URL with a host, like https://osrm.example.com, "
+            "with no user name, password, query or fragment (the page shows it to viewers)"
+        )
+    return value.rstrip("/")
 
 
 def _point_key(lat: float, lon: float) -> str:
@@ -50,7 +84,7 @@ def _chunks(items: list[int], size: int) -> list[list[int]]:
 def _table(coords: list[tuple[float, float]], sources: list[int], destinations: list[int]):
     # One /table request. coords are (lat, lon); OSRM wants lon,lat.
     path = ";".join(f"{lon:.6f},{lat:.6f}" for lat, lon in coords)
-    url = f"{OSRM_BASE_URL}/table/v1/driving/{path}"
+    url = f"{osrm_url()}/table/v1/driving/{path}"
     params = {
         "annotations": "duration,distance",
         "sources": ";".join(map(str, sources)),

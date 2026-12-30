@@ -1,5 +1,6 @@
 # Writes the map as one self-contained HTML file: the template with its stylesheet,
-# script and data inlined. Only Leaflet and the basemap tiles load from the network.
+# script and data inlined. Only Leaflet and the basemap tiles load from the network,
+# and the road line of a picked route, which the page asks the OSRM server for.
 
 import json
 import re

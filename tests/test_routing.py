@@ -1,8 +1,10 @@
 # Drive-time matrix: per-pair caching, chunked OSRM requests, and failing loudly.
 
+import traceback
+
 import pytest
 
-from maybemap import routing
+from maybemap import config, routing
 
 POINTS = [(38.76, -93.74), (38.71, -93.23), (37.84, -94.36)]
 
@@ -182,3 +184,77 @@ def test_table_unroutable_pair_raises_naming_the_coordinates(monkeypatch):
     monkeypatch.setattr(routing, "_table", FakeOSRM(unroutable=(0, 2)))
     with pytest.raises(RuntimeError, match=r"no road route.*37\.84"):
         routing.drive_table(POINTS[:2], POINTS[2:], cache={}, persist=False)
+
+
+@pytest.mark.parametrize("value", [None, "", "   "])
+def test_osrm_url_is_the_public_server_when_unset_or_blank(monkeypatch, value):
+    if value is not None:
+        monkeypatch.setenv("OSRM_URL", value)
+    assert routing.osrm_url() == config.OSRM_BASE_URL
+
+
+@pytest.mark.parametrize(
+    ("value", "want"),
+    [
+        ("http://zz.test:5000", "http://zz.test:5000"),
+        ("https://zz.test/", "https://zz.test"),
+        (" https://zz.test/zz-osrm// ", "https://zz.test/zz-osrm"),
+        ("HTTP://127.0.0.1:5000/a/b", "HTTP://127.0.0.1:5000/a/b"),
+        ("http://[::1]:5000/", "http://[::1]:5000"),
+    ],
+)
+def test_osrm_url_drops_the_trailing_slash_and_keeps_port_and_path(monkeypatch, value, want):
+    monkeypatch.setenv("OSRM_URL", value)
+    assert routing.osrm_url() == want
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "zz.test",
+        "zz.test:5000",
+        "//zz.test",
+        "ftp://zz.test",
+        "file:///zz",
+        "https://",
+        "https:///zz",
+        "http://:5000",
+        "http://zzsecret@zz.test",
+        "http://zz:zzsecret@zz.test",
+        "http://@zz.test",
+        "http://zz.test?key=zzsecret",
+        "http://zz.test?",
+        "http://zz.test#zzsecret",
+        "http://zz.test#",
+        "http://zz.test:zzsecret",
+        "http://zz.test:70000",
+        "http://[zzsecret",
+        "http://zz .test",
+        "http://zz.test/a\tb",
+        "http://zz.test\\@zz.other",
+    ],
+)
+def test_osrm_url_stops_the_build_on_a_bad_value(monkeypatch, value):
+    monkeypatch.setenv("OSRM_URL", value)
+    with pytest.raises(ValueError, match="OSRM_URL") as err:
+        routing.osrm_url()
+    # The value can hold a password or a key, so it is never printed, not even by the traceback
+    assert "zzsecret" not in "".join(traceback.format_exception(err.value))
+
+
+def test_table_asks_the_configured_server(monkeypatch):
+    monkeypatch.setenv("OSRM_URL", "http://zz.test:5000/zz-osrm/")
+    asked = []
+
+    class Answer:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"code": "Ok", "distances": [[1]], "durations": [[2]]}
+
+    monkeypatch.setattr(routing.SESSION, "get", lambda url, **kwargs: asked.append(url) or Answer())
+    assert routing._table([(38.0, -93.0), (39.0, -94.0)], [0], [1]) == ([[1]], [[2]])
+    assert asked == [
+        "http://zz.test:5000/zz-osrm/table/v1/driving/-93.000000,38.000000;-94.000000,39.000000"
+    ]
