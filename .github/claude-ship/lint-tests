@@ -71,7 +71,11 @@ miss inline-json-escape tests/test_page.py return text.replace("</", "<\\/")
 
 hit paired-agg maybemap/sources/cities.py .agg(lat="first", lon="first")
 hit paired-agg maybemap/sources/cities.py .agg(SourceLat="last", SourceLon="last")
-hit paired-agg maybemap/geo.py df.agg(latitude = 'min')
+hit paired-agg maybemap/geo.py df.agg(latitude = 'last')
+hit paired-agg maybemap/sources/cities.py .agg(lat=("lat", "first"), lon=("lon", "first"))
+hit paired-agg maybemap/sources/cities.py .agg(City=("City", "first"), Latitude=("SourceLat", "first"))
+miss paired-agg maybemap/geo.py .agg(min_lat=("lat", "min"), max_lon=("lon", "max"))
+miss paired-agg maybemap/geo.py df.agg(min_lat="min", max_lon="max")
 miss paired-agg maybemap/sources/cities.py .agg(City=("City", "first"), State=("State", "first"))
 miss paired-agg maybemap/sources/cities.py # .agg(lat="first", lon="first") took one row's latitude
 miss paired-agg maybemap/sources/cities.py raise ValueError("never agg(lat="first") here")
