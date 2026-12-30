@@ -778,3 +778,18 @@ def test_the_attribution_outranks_leaflets_own_light_background():
     css = (page.WEB_DIR / "app.css").read_text(encoding="utf-8")
     body = _css_rule(css, ".leaflet-container .leaflet-control-attribution")
     assert "background:var(--attr-bg)" in body
+
+
+def test_the_csv_byte_order_mark_is_written_as_an_escape():
+    # A raw U+FEFF in the source is invisible to a reader, so both uses are spelled out
+    source = (page.WEB_DIR / "app.js").read_text(encoding="utf-8")
+    assert "\ufeff" not in source
+    assert r"download('\uFEFF' + rows.map(" in source
+    assert r".replace(/^\uFEFF/, '')" in source
+
+
+def test_the_legend_builds_its_swatches_without_markup():
+    source = (page.WEB_DIR / "app.js").read_text(encoding="utf-8")
+    body = re.search(r"^function renderLegend\(\) \{.*?^\}$", source, re.M | re.S)
+    assert body, "renderLegend not found in app.js"
+    assert "innerHTML" not in body.group(0)

@@ -485,3 +485,62 @@ def test_staging_flag_colors_keep_white_text_at_aaa():
     assert len(found) == 7
     for color in found:
         assert colors.contrast("#ffffff", color) >= 7, color
+
+
+# Just enough DOM for renderLegend: the elements it builds, their classes, styles and text
+LEGEND_PRELUDE = """
+const document = {
+  createElement: tag => ({
+    tag, style: {}, children: [],
+    append(...c) { this.children.push(...c); },
+  }),
+  createTextNode: text => ({ text }),
+};
+const box = document.createElement('div');
+box.replaceChildren = () => { box.children = []; };
+const $ = () => box;
+const D = { zones: { features: [
+  { properties: { label: 'Zz Zone', color: '#123456' } },
+  { properties: { label: 'Zz Hidden', color: '#654321' } },
+] } };
+const state = {
+  layers: { zones: true, dots: true, outlines: true, dispatch: true },
+  zonesOn: { 'Zz Zone': true, 'Zz Hidden': false },
+};
+const legend = mode => {
+  state.routeMode = mode;
+  renderLegend();
+  return box.children.map(s => [s.children[0].className, s.children[0].style, s.children[1].text]);
+};
+"""
+
+
+def _legend(mode: str) -> list:
+    source = (WEB_DIR / "app.js").read_text(encoding="utf-8")
+    functions = []
+    for name in ("el", "renderLegend"):
+        match = re.search(rf"^function {name}\(.*?^\}}$", source, re.M | re.S)
+        assert match, f"{name} not found in app.js"
+        functions.append(match.group(0))
+    return _run(f"legend({json.dumps(mode)})", LEGEND_PRELUDE + "\n".join(functions))
+
+
+def test_legend_draws_every_swatch_with_its_class_and_style():
+    fixed = [
+        ["sw", {"background": "#123456"}, "Zz Zone"],
+        [
+            "sw",
+            {"background": "linear-gradient(90deg,#1f77b4,#e6550d,#2ca02c)"},
+            "Town colors = region",
+        ],
+        ["sw", {"background": "#9e9e9e", "borderRadius": "50%"}, "No region"],
+        ["dot tech", {}, "Tech home outside the service area"],
+        ["dot", {}, "Dispatch town"],
+    ]
+    assert _legend("none") == fixed
+    assert _legend("neighbors") == [*fixed, ["ln", {}, "Closest town"]]
+    assert _legend("staff") == [*fixed, ["ln staff", {}, "Nearest tech"]]
+    assert _legend("selected") == [
+        *fixed,
+        ["ln", {"borderTop": "4px solid #ffcf3d"}, "Selected town's closest"],
+    ]
