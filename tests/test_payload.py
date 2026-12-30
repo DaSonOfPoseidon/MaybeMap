@@ -71,6 +71,39 @@ def built(city_csv, seeded_cache, stub_city_boundaries, rosters, hubs, kmz_path)
     )
 
 
+def test_the_page_gets_the_public_osrm_server_by_default(built):
+    assert built["osrmUrl"] == config.OSRM_BASE_URL
+
+
+def test_the_page_gets_the_configured_osrm_server(
+    city_csv, seeded_cache, stub_city_boundaries, rosters, hubs, kmz_path, monkeypatch
+):
+    monkeypatch.setenv("OSRM_URL", "http://zz.test:5000/zz-osrm/")
+    techs, staging = rosters
+    out = payload.build(
+        city_path=city_csv,
+        kmz_path=kmz_path,
+        techs_path=techs,
+        staging_path=staging,
+        hubs_path=hubs,
+        matrix=fake_matrix,
+        tech_table=fake_tech_table,
+    )
+    assert out["osrmUrl"] == "http://zz.test:5000/zz-osrm"
+
+
+def test_a_bad_osrm_url_stops_the_build_before_anything_is_read(monkeypatch):
+    monkeypatch.setenv("OSRM_URL", "zz.test")
+
+    def read(*args, **kwargs):
+        raise AssertionError("the build read its inputs first")
+
+    monkeypatch.setattr(payload, "load_kmz_zones", read)
+    monkeypatch.setattr(payload, "load_city_points", read)
+    with pytest.raises(ValueError, match="OSRM_URL"):
+        payload.build(matrix=fake_matrix, tech_table=fake_tech_table)
+
+
 def test_zones_carry_their_kml_colors(built):
     props = {f["properties"]["label"]: f["properties"] for f in built["zones"]["features"]}
     assert props["MO West"]["color"] == "#0070ff"
