@@ -808,3 +808,13 @@ def test_the_legend_builds_its_swatches_without_markup():
     body = re.search(r"^function renderLegend\(\) \{.*?^\}$", source, re.M | re.S)
     assert body, "renderLegend not found in app.js"
     assert "innerHTML" not in body.group(0)
+
+
+def test_the_dispatch_note_limits_straight_lines_to_the_dispatch_lines():
+    # The driving route follows the roads, so "lines are not roads" is true of dispatch lines only
+    html = (page.WEB_DIR / "template.html").read_text(encoding="utf-8")
+    note = re.search(r'<p class="route-note">(Drive times are[^<]*)</p>', html)
+    assert note
+    assert "Dispatch lines are straight connectors, not roads." in note.group(1)
+    assert "The Driving route line follows the roads." in note.group(1)
+    assert " Lines are straight" not in note.group(1)

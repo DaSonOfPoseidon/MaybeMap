@@ -173,3 +173,14 @@ the rule to review in full. Don't list what the check covers in prose: the list 
 globs.
 
 **Where:** the pre-push gate on `chore/77-hygiene-lint`.
+
+## Page text that a new feature makes false
+
+The page began drawing a road-shaped driving route while the Dispatch panel still said "Lines are straight
+connectors, not roads". README got the narrower wording; the text in the page did not.
+
+**Check:** when a change alters what the page draws or does, grep the page's own text (`template.html`, the
+strings in `app.js`) as well as README and the comments for statements about it ("lines", "request",
+"baked", "only"), and narrow or drop each one the change makes false.
+
+**Where:** the pre-push gate on `feat/76-driving-route`.
