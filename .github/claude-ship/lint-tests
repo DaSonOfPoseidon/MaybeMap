@@ -35,3 +35,10 @@ miss no-pip README.md uv add requests
 miss no-pip README.md pipx install ruff
 miss no-pip README.md zzpip install requests
 miss no-pip maybemap/zz.py # pip install requests
+hit no-pip setup.sh pip -q install ruff
+hit no-pip setup.sh python -m pip --no-cache-dir install ruff
+hit no-pip setup.sh pip3.14 install ruff
+miss no-pip README.md uv pip install -e .
+miss no-pip setup.sh uv --quiet pip install -e .
+hit no-pip setup.sh uv venv && pip install -e .
+miss no-pip README.md pip list

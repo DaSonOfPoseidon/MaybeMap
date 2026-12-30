@@ -9,4 +9,4 @@ ban script-sri error *.html '<script[^>]*[[:space:]]src=["'']?(https?:)?//' unle
 ban script-sri error *.html '<link[^>]*[[:space:]]href=["'']?(https?:)?//[^>]*stylesheet|<link[^>]*stylesheet[^>]*[[:space:]]href=["'']?(https?:)?//' unless 'integrity=' -- Pin the stylesheet's version and add its SRI integrity hash and crossorigin.
 
 # uv, not pip
-ban no-pip error *.md,*.sh,*.yml,*.yaml,*.toml,*Dockerfile '(^|[^[:alnum:]_])pip3?[[:space:]]+install' -- Use uv (uv add, uv sync, uv run), not pip.
+ban no-pip error *.md,*.sh,*.yml,*.yaml,*.toml,*Dockerfile '(^|[^[:alnum:]_])pip(3(\.[0-9]+)?)?([[:space:]]+-[^[:space:]]+)*[[:space:]]+install' unless '(^|[^[:alnum:]_])uv([[:space:]]+-[^[:space:]]+)*[[:space:]]+pip[[:space:]]' -- Use uv (uv add, uv sync, uv run), not pip.
