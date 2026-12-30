@@ -42,3 +42,12 @@ miss no-pip README.md uv pip install -e .
 miss no-pip setup.sh uv --quiet pip install -e .
 hit no-pip setup.sh uv venv && pip install -e .
 miss no-pip README.md pip list
+hit raw-html maybemap/web/zz.js box.innerHTML ||= name;
+hit raw-html maybemap/web/zz.js box.innerHTML ??= name;
+hit raw-html maybemap/web/zz.js box.outerHTML &&= name;
+miss raw-html maybemap/web/zz.js const html = box.innerHTML || '';
+hit no-pip setup.sh pip --timeout 60 install requests
+hit no-pip docker/Dockerfile RUN ["pip", "install", "ruff"]
+hit no-pip setup.sh uv pip freeze > r.txt && pip install -r r.txt
+miss no-pip setup.sh uv --directory sub pip install -e .
+miss no-pip setup.sh uv pip --quiet install -e .

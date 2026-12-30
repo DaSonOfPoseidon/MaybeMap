@@ -37,20 +37,19 @@ or anything CI already checks (formatting, lints, tests).
   inlined payload is strict JSON (no `NaN`, `</` escaped). At view time the only routing or
   data request the page may make is one OSRM route lookup for the start and destination the
   viewer picked. A failed lookup says so on the card and is never shown as "no route".
-  Otherwise only Leaflet (pinned version and SRI) and basemap tiles load from the network.
-  Of that, `.github/claude-ship/lint` checks only that a one-line script or stylesheet tag from
-  another host carries `integrity=`. The rest, the pinned version included, is left to review.
+  Otherwise only Leaflet (pinned version and SRI, partly checked by `.github/claude-ship/lint`)
+  and basemap tiles load from the network.
 - **Untrusted text reaches the page.** That includes export fields (town, county, region
   names), KMZ descriptions, the roster CSVs, imported notes CSVs and localStorage. It goes
   into the DOM through `textContent` or `esc()`, never raw into `innerHTML` or a
-  tooltip/popup string. `.github/claude-ship/lint` only warns on new `innerHTML`/`outerHTML`
-  writes and `insertAdjacentHTML` calls in `maybemap/web/*.js`. Tooltip and popup strings are
-  left to review.
+  tooltip/popup string (partly checked by `.github/claude-ship/lint`).
 - **Layers are independent.** Every layer has its own switch and stacks with the others.
   Presets only flip those switches; they are never separate views.
 - **Tests never touch the network or the real caches.** Stub geocoding, boundaries and OSRM.
-- Python 3.14 with `uv` (not pip; `.github/claude-ship/lint` rejects installing with pip in docs,
-  scripts, YAML, TOML and Dockerfiles). Checks: `uv run ruff check . && uv run black --check . && uv run pytest`.
+- Python 3.14 with `uv` (not pip, partly checked by `.github/claude-ship/lint`). Checks: `uv run ruff check . && uv run black --check . && uv run pytest`.
+
+A rule above that is "partly checked" by the lint file still needs review in full: the lint only
+matches some line patterns.
 
 ### Known pitfalls
 

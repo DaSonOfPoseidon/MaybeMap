@@ -2,11 +2,13 @@
 # Cases for every rule are in lint-tests; try a change with `~/.claude/hooks/lint.sh check`.
 
 # Untrusted text reaches the page (AGENTS.md › Project invariants)
-ban raw-html warn maybemap/web/*.js '(innerHTML|outerHTML)[[:space:]]*[+]?=([^=]|$)|insertAdjacentHTML\(' -- Put text in with textContent or esc(); raw HTML only for values validated first (hex colors), and say so in the PR.
+ban raw-html warn maybemap/web/*.js '(innerHTML|outerHTML)[[:space:]]*([+]|\|\||&&|\?\?)?=([^=]|$)|insertAdjacentHTML\(' -- Put text in with textContent or esc(); raw HTML only for values validated first (hex colors), and say so in the PR.
 
 # A script or stylesheet from another host carries its integrity hash
 ban script-sri error *.html '<script[^>]*[[:space:]]src=["'']?(https?:)?//' unless 'integrity=' -- Pin the script's version and add its SRI integrity hash and crossorigin.
 ban script-sri error *.html '<link[^>]*[[:space:]]href=["'']?(https?:)?//[^>]*stylesheet|<link[^>]*stylesheet[^>]*[[:space:]]href=["'']?(https?:)?//' unless 'integrity=' -- Pin the stylesheet's version and add its SRI integrity hash and crossorigin.
 
 # uv, not pip
-ban no-pip error *.md,*.sh,*.yml,*.yaml,*.toml,*Dockerfile '(^|[^[:alnum:]_])pip(3(\.[0-9]+)?)?([[:space:]]+-[^[:space:]]+)*[[:space:]]+install' unless '(^|[^[:alnum:]_])uv([[:space:]]+-[^[:space:]]+)*[[:space:]]+pip[[:space:]]' -- Use uv (uv add, uv sync, uv run), not pip.
+ban no-pip error *.md,*.sh,*.yml,*.yaml,*.toml,*Dockerfile '(^|[^[:alnum:]_])pip(3(\.[0-9]+)?)?([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:];&|][^[:space:];&|]*)?)*[[:space:]]+install' unless '(^|[^[:alnum:]_])uv([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:];&|][^[:space:];&|]*)?)*[[:space:]]+pip([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:];&|][^[:space:];&|]*)?)*[[:space:]]+install' -- Use uv (uv add, uv sync, uv run), not pip.
+# The exec-array form of a Dockerfile or compose command
+ban no-pip error *.md,*.sh,*.yml,*.yaml,*.toml,*Dockerfile '"pip3?",[[:space:]]*"install"' -- Use uv (uv add, uv sync, uv run), not pip.

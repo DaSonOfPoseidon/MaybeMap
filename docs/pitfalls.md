@@ -168,7 +168,8 @@ AGENTS.md marked invariants "enforced by" the lint file when each rule covered o
 `script-sri` looks for `integrity=` but not for a pinned version. A reviewer who reads "enforced"
 skips the rest.
 
-**Check:** text that says a lint rule or a test covers an invariant names what it checks (level, paths,
-patterns) and what is left to review. Compare each clause of the invariant with the rule's ERE and globs.
+**Check:** a line pattern never covers a whole invariant, so the text says "partly checked" and leaves
+the rule to review in full. Don't list what the check covers in prose: the list drifts from the ERE and
+globs.
 
 **Where:** the pre-push gate on `chore/77-hygiene-lint`.
