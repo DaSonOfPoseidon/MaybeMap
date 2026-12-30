@@ -15,3 +15,19 @@ ban script-sri error *.html '<link[^>]*[[:space:]]href=["'']?(https?:)?//[^>]*st
 ban no-pip error *.md,*.sh,*.yml,*.yaml,*.toml,*Dockerfile '(^|[^[:alnum:]_])pip(3(\.[0-9]+)?)?([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:];&|][^[:space:];&|]*)?)*[[:space:]]+install' unless '(^|[^[:alnum:]_])uv([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:];&|][^[:space:];&|]*)?)*[[:space:]]+pip([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:];&|][^[:space:];&|]*)?)*[[:space:]]+install' -- Use uv (uv add, uv sync, uv run), not pip.
 # The exec-array form of a Dockerfile or compose command
 ban no-pip error *.md,*.sh,*.yml,*.yaml,*.toml,*Dockerfile '"pip3?",[[:space:]]*"install"' -- Use uv (uv add, uv sync, uv run), not pip.
+ban inline-json-escape warn *.py,!tests/* '\.replace\([[:space:]]*["'']</' unless '^[[:space:]]*#|^([^"]*"[^"]*")*[^"]*"[^"]*[.]replace\(|^([^'']*''[^'']*'')*[^'']*''[^'']*[.]replace\(' -- Escape every "<" as \u003c (replace "<", not "</"): a data string such as "<!--<script" still breaks the block.
+ban paired-agg warn *.py,!tests/* '(^|[^[:alnum:]_])[[:alnum:]_]*([Ll]at(itude)?|[Ll]on(gitude)?)[[:space:]]*=[[:space:]]*(\([^()]*,[[:space:]]*)?["''](first|last)["'']' unless '^[[:space:]]*#|^([^"]*"[^"]*")*[^"]*"[^"]*[[:alnum:]_]*([Ll]at(itude)?|[Ll]on(gitude)?)[[:space:]]*=|^([^'']*''[^'']*'')*[^'']*''[^'']*[[:alnum:]_]*([Ll]at(itude)?|[Ll]on(gitude)?)[[:space:]]*=' -- Take a lat/lon pair from one row (filter to rows that have both, then take the first), not "first" per column.
+# pitfall: A failed lookup cached as "nothing there" -> none: needs the surrounding lines (return None in except, then cache write).
+# pitfall: Data inlined into a `<script>` block -> inline-json-escape, raw-html
+# pitfall: A cache that reads "known empty" as "not cached" -> none: a cache sentinel check is behaviour, no single-line signature.
+# pitfall: A filter that leaves the open card stale -> none: which panels read a state is a cross-file check, not one line.
+# pitfall: Real roster data in a test fixture -> none: names have no literal signature; needs the data/ exports.
+# pitfall: A secret quoted back in an error message -> none: from exc is idiomatic; a line rule would flag correct chaining.
+# pitfall: A spy test that never sees the path it claims to cover -> none: the spy's blind spot is a test-design check, not one line.
+# pitfall: Aggregating paired columns independently -> paired-agg
+# pitfall: A style key taken from a different variable -> none: which variable feeds a style is data flow, not one line.
+# pitfall: An override row that matches nothing is silently dropped -> none: an unreported leftover is a missing check, not one line.
+# pitfall: An import that guesses or overwrites instead of skipping -> none: guess-versus-skip is behaviour in importNotes, not one line.
+# pitfall: A layout change that leaves old offsets behind -> none: stale offsets need a layout check against CSS, not one line.
+# pitfall: A doc that says a check enforces more than it does -> none: "enforced" is correct for full checks; the overclaim is judgement.
+# pitfall: Page text that a new feature makes false -> none: stale page text is a reading task, not a literal signature.
