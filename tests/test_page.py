@@ -422,12 +422,27 @@ def test_a_marker_inside_the_title_stays_literal():
     assert "<title>__LOGO__ /*__JS__*/</title>" in html
 
 
-def test_the_page_loads_nothing_but_leaflet_and_esri_tiles():
-    html = page.render(PAYLOAD, BRANDED)
-    for url in re.findall(r"https?://[^\s'\"<>)]+", html):
-        assert url.startswith(
-            ("https://unpkg.com/leaflet@1.9.4/", "https://server.arcgisonline.com/")
-        ) or url.startswith(("https://www.openstreetmap.org", "https://www.google.com/maps")), url
+def test_the_page_loads_nothing_but_leaflet_esri_tiles_and_the_osrm_server():
+    server = "https://zz-osrm.test/zz"
+    html = page.render({**PAYLOAD, "osrmUrl": server}, BRANDED)
+    urls = re.findall(r"https?://[^\s'\"<>)]+", html)
+    assert server in urls
+    for url in urls:
+        assert (
+            url.startswith(("https://unpkg.com/leaflet@1.9.4/", "https://server.arcgisonline.com/"))
+            or url.startswith(("https://www.openstreetmap.org", "https://www.google.com/maps"))
+            or (url == server)
+        ), url
+
+
+def test_the_route_lookup_is_the_pages_only_request_and_names_no_server():
+    # The server is the build's OSRM_URL, carried in the payload, so both always agree
+    source = (page.WEB_DIR / "app.js").read_text(encoding="utf-8")
+    assert "project-osrm" not in source
+    assert "routeUrl(D.osrmUrl," in source
+    assert len(re.findall(r"\bfetch\s*\(", source)) == 1
+    for other in ("XMLHttpRequest", "sendBeacon", "WebSocket", "EventSource", "importScripts"):
+        assert other not in source, other
 
 
 def test_no_company_branding_is_committed_in_the_source():

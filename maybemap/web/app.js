@@ -1,6 +1,7 @@
 'use strict';
-// One map, independent layers. Every layer reads from the payload the build inlined;
-// the page itself makes no data requests, only tile requests.
+// One map, independent layers. Every layer reads from the payload the build inlined.
+// Besides Leaflet and the tiles, the page asks for one thing: the road line of the route to
+// the picked destination (the Driving route section).
 const D = JSON.parse(document.getElementById('map-data').textContent);
 const places = D.dispatch.places;
 const techs = D.dispatch.techs;
@@ -413,10 +414,12 @@ function renderRoutes() {
   if (state.routeMode === 'selected') {
     const pi = selectedKey && placeIdxByKey.has(selectedKey) ? placeIdxByKey.get(selectedKey) : -1;
     if (pi >= 0) for (const e of nearest(pi, 3, false)) add(pi, e.j, 'selected');
-    return;
+  } else {
+    const staff = state.routeMode === 'staff';
+    for (let i = 0; i < places.length; i++) for (const e of nearest(i, staff ? 1 : state.routeCount, staff)) add(i, e.j, staff ? 'staff' : 'market');
   }
-  const staff = state.routeMode === 'staff';
-  for (let i = 0; i < places.length; i++) for (const e of nearest(i, staff ? 1 : state.routeCount, staff)) add(i, e.j, staff ? 'staff' : 'market');
+  // The connectors were just added on top of the driving route: put it back above them, casing first
+  driveRouteLayer.eachLayer(l => l.bringToFront());
 }
 function updateEdgeLabelVisibility() {
   // Statewide, a label on every connector is a wall of text; they appear once
@@ -465,6 +468,99 @@ function renderBasemap() {
     toggle(bm.base, name === active);
     if (bm.labels) toggle(bm.labels, name === active && state.placeLabels);
   }
+}
+
+// ---------- Driving route ----------
+// The road line from the open town to the picked destination, from the OSRM server the build wrote into the
+// payload: the page's one lookup at view time. syncDriveRoute() is the one place that decides what is drawn,
+// and renderDriveTo() calls it on every way out
+const ROUTE_TIMEOUT_MS = 15000;
+const ROUTE_CREDIT = 'Route: OSRM, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+const driveRouteLayer = L.layerGroup().addTo(map);
+// Lines that loaded, by request URL, for as long as the page is open. A failed lookup is never kept
+const driveRoutes = new Map();
+// The pair being shown: {url, from, to, points once loaded, fit, abort}, or null
+let drive = null;
+// The lookup's state, which renderDriveTo() puts under its answer
+const driveStatus = el('div', 'drive-status');
+driveStatus.setAttribute('role', 'status');
+function routeUrl(base, a, b) {
+  return base + '/route/v1/driving/' + a.lon + ',' + a.lat + ';' + b.lon + ',' + b.lat + '?overview=full&geometries=geojson';
+}
+// The road line of an OSRM route answer, as [lat, lon] pairs. Throws unless the answer is Ok and holds a
+// line: anything else is a failed lookup, never a route with nothing in it
+function routePoints(data) {
+  const line = data && data.code === 'Ok' && data.routes && data.routes[0] && data.routes[0].geometry && data.routes[0].geometry.coordinates;
+  if (!Array.isArray(line) || line.length < 2) throw new Error('No route line in the answer');
+  return line.map(c => {
+    if (!Array.isArray(c) || !Number.isFinite(c[0]) || !Number.isFinite(c[1])) throw new Error('Bad point in the route line');
+    return [c[1], c[0]];
+  });
+}
+function showDriveStatus(text, retry) {
+  driveStatus.replaceChildren();
+  if (!text) return;
+  driveStatus.append(el('span', '', text));
+  if (!retry) return;
+  const btn = el('button', 'action secondary', 'Retry');
+  btn.type = 'button';
+  btn.addEventListener('click', retry);
+  driveStatus.append(btn);
+}
+// from and to are towns ({lat, lon}), or null for no line. The pair already shown is left alone, so a redraw
+// of the card never asks again
+function syncDriveRoute(from, to) {
+  const url = from && to ? routeUrl(D.osrmUrl, from, to) : null;
+  if (url === (drive ? drive.url : null)) return;
+  if (drive && drive.abort) drive.abort.abort();
+  const drawn = Boolean(drive && drive.points);
+  driveRouteLayer.clearLayers();
+  drive = url ? { url, from, to } : null;
+  showDriveStatus('');
+  if (drawn) renderLegend();
+  if (!drive) return;
+  if (driveRoutes.has(url)) drawDriveRoute(driveRoutes.get(url));
+  else loadDriveRoute();
+}
+async function loadDriveRoute() {
+  const want = drive;
+  const abort = new AbortController();
+  want.abort = abort;
+  const timer = setTimeout(() => abort.abort(), ROUTE_TIMEOUT_MS);
+  showDriveStatus('Loading route…');
+  try {
+    const res = await fetch(routeUrl(D.osrmUrl, want.from, want.to), { signal: abort.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const points = routePoints(await res.json());
+    // A late answer for a pair no longer shown is dropped
+    if (drive !== want) return;
+    driveRoutes.set(want.url, points);
+    showDriveStatus('');
+    drawDriveRoute(points);
+  } catch (e) {
+    if (drive === want) showDriveStatus("Couldn't load the route line.", loadDriveRoute);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+function drawDriveRoute(points) {
+  drive.points = points;
+  const style = { pane: 'routes', interactive: false, opacity: 1 };
+  // A wider white casing under the magenta keeps it apart from the straight connectors
+  L.polyline(points, { ...style, color: '#fff', weight: 9 }).addTo(driveRouteLayer);
+  L.polyline(points, { ...style, color: '#d4007a', weight: 5, attribution: ROUTE_CREDIT }).addTo(driveRouteLayer);
+  renderLegend();
+  fitDriveRoute();
+}
+// Zooms to the line once, and only for a destination the viewer just picked
+function fitDriveRoute() {
+  if (!drive || !drive.fit || !drive.points) return;
+  drive.fit = false;
+  map.fitBounds(L.latLngBounds(drive.points), { padding: [20, 20] });
+}
+function fitPickedRoute() {
+  if (drive) drive.fit = true;
+  fitDriveRoute();
 }
 
 // ---------- Selection ----------
@@ -588,6 +684,7 @@ function driveToSection() {
     input.value = '';
     list.replaceChildren();
     renderDriveTo();
+    fitPickedRoute();
   };
   const hits = () => selectedKey ? matchPlaces(places, input.value, townInfo(selectedKey).pi) : [];
   input.addEventListener('input', () => {
@@ -625,10 +722,10 @@ function renderDriveTo() {
     $('#driveToSuggest').replaceChildren();
   }
   driveToFor = section.hidden ? null : selectedKey;
-  if (section.hidden) return;
+  if (section.hidden) { syncDriveRoute(null, null); return; }
   $('#driveToFrom').textContent = t.name + ', ' + t.state;
   const j = driveToKey !== null && placeIdxByKey.has(driveToKey) ? placeIdxByKey.get(driveToKey) : -1;
-  if (j < 0) return;
+  if (j < 0) { syncDriveRoute(null, null); return; }
   const row = el('div', 'driveto-result');
   if (j === t.pi) {
     row.append(el('p', 'route-note', 'Same town: ' + places[j].name + ', ' + places[j].state + '.'));
@@ -642,6 +739,10 @@ function renderDriveTo() {
   clear.addEventListener('click', () => { driveToKey = null; renderDriveTo(); });
   row.append(clear);
   $('#driveToResult').append(row);
+  // The start town itself has no route to draw
+  if (j === t.pi) { syncDriveRoute(null, null); return; }
+  syncDriveRoute(t, places[j]);
+  $('#driveToResult').append(driveStatus);
 }
 driveToSection();
 function renderCard() {
@@ -926,6 +1027,8 @@ function renderLegend() {
     if (state.routeMode === 'staff') item('ln staff', 'Nearest tech');
     if (state.routeMode === 'selected') item('ln', 'Selected town\'s closest', { borderTop: '4px solid #ffcf3d' });
   }
+  // The picked destination's line shows whichever layers are on
+  if (drive && drive.points) item('ln drive', 'Driving route');
 }
 
 // ---------- Notes export / import ----------
