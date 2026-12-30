@@ -34,17 +34,19 @@ or anything CI already checks (formatting, lints, tests).
   that town is drawn as a dot for this build only, nothing is cached, and the build warns
   by name.
 - **The built map is complete or not written.** The drive-time matrix has no holes, and the
-  inlined payload is strict JSON (no `NaN`, `</` escaped). The page makes no routing or data
-  requests at view time; only Leaflet (pinned version and SRI) and basemap tiles load from
-  the network.
+  inlined payload is strict JSON (no `NaN`, `</` escaped). At view time the only routing or
+  data request the page may make is one OSRM route lookup for the start and destination the
+  viewer picked. A failed lookup says so on the card and is never shown as "no route".
+  Otherwise only Leaflet (pinned version and SRI, enforced by `.github/claude-ship/lint`) and
+  basemap tiles load from the network.
 - **Untrusted text reaches the page.** That includes export fields (town, county, region
   names), KMZ descriptions, the roster CSVs, imported notes CSVs and localStorage. It goes
   into the DOM through `textContent` or `esc()`, never raw into `innerHTML` or a
-  tooltip/popup string.
+  tooltip/popup string (enforced by `.github/claude-ship/lint`).
 - **Layers are independent.** Every layer has its own switch and stacks with the others.
   Presets only flip those switches; they are never separate views.
 - **Tests never touch the network or the real caches.** Stub geocoding, boundaries and OSRM.
-- Python 3.14 with `uv` (not pip). Checks: `uv run ruff check . && uv run black --check . && uv run pytest`.
+- Python 3.14 with `uv` (not pip) (enforced by `.github/claude-ship/lint`). Checks: `uv run ruff check . && uv run black --check . && uv run pytest`.
 
 ### Known pitfalls
 

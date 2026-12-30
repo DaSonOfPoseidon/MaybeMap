@@ -1,0 +1,37 @@
+# Cases for the rules in ./lint: `~/.claude/hooks/lint.sh check`
+
+hit raw-html maybemap/web/zz.js box.innerHTML = name;
+hit raw-html maybemap/web/zz.js box.innerHTML+=name;
+hit raw-html maybemap/web/zz.js box.outerHTML = name;
+hit raw-html maybemap/web/zz.js box.insertAdjacentHTML('beforeend', name);
+hit raw-html maybemap/web/zz.js box.innerHTML =
+miss raw-html maybemap/web/zz.js box.textContent = name;
+miss raw-html maybemap/web/zz.js if (box.innerHTML === '') return;
+miss raw-html maybemap/web/zz.js if (box.innerHTML == name) return;
+miss raw-html maybemap/web/zz.js if (box.innerHTML !== name) return;
+miss raw-html tests/zz.js box.innerHTML = name;
+
+hit script-sri maybemap/web/zz.html <script src="https://example.test/a.js"></script>
+hit script-sri maybemap/web/zz.html <script defer src='http://example.test/a.js'></script>
+hit script-sri maybemap/web/zz.html <script src=//example.test/a.js></script>
+miss script-sri maybemap/web/zz.html <script src="https://example.test/a.js" integrity="sha256-zz" crossorigin="anonymous"></script>
+miss script-sri maybemap/web/zz.html <script src="local.js"></script>
+miss script-sri maybemap/web/zz.html <script type="application/json" id="map-data">__PAYLOAD__</script>
+miss script-sri maybemap/web/zz.js <script src="https://example.test/a.js"></script>
+
+hit script-sri maybemap/web/zz.html <link rel="stylesheet" href="https://example.test/a.css">
+hit script-sri maybemap/web/zz.html <link href='//example.test/a.css' rel='stylesheet'>
+miss script-sri maybemap/web/zz.html <link rel="stylesheet" href="https://example.test/a.css" integrity="sha256-zz" crossorigin="anonymous">
+miss script-sri maybemap/web/zz.html <link rel="stylesheet" href="local.css">
+miss script-sri maybemap/web/zz.html <link rel="preconnect" href="https://example.test">
+
+hit no-pip README.md pip install requests
+hit no-pip setup.sh pip3 install requests
+hit no-pip .github/workflows/zz.yml       - run: python -m pip install ruff
+hit no-pip .github/workflows/zz.yaml       - run: pip install ruff
+hit no-pip pyproject.toml build = "pip install ."
+hit no-pip docker/Dockerfile RUN pip install -r requirements.txt
+miss no-pip README.md uv add requests
+miss no-pip README.md pipx install ruff
+miss no-pip README.md zzpip install requests
+miss no-pip maybemap/zz.py # pip install requests
