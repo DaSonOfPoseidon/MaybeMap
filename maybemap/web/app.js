@@ -909,16 +909,22 @@ function renderControls() {
 function renderLegend() {
   const box = $('#legend');
   box.replaceChildren();
-  const item = (swatchHtml, text) => { const s = el('span'); s.innerHTML = swatchHtml; s.append(document.createTextNode(text)); box.append(s); };
-  if (state.layers.zones) for (const f of D.zones.features) if (state.zonesOn[f.properties.label]) item('<i class="sw" style="background:' + f.properties.color + '"></i>', f.properties.label);
-  if (state.layers.dots || state.layers.outlines) item('<i class="sw" style="background:linear-gradient(90deg,#1f77b4,#e6550d,#2ca02c)"></i>', 'Town colors = region');
-  if (state.layers.dots) item('<i class="sw" style="background:#9e9e9e;border-radius:50%"></i>', 'No region');
+  const item = (cls, text, style = {}) => {
+    const swatch = el('i', cls);
+    Object.assign(swatch.style, style);
+    const s = el('span');
+    s.append(swatch, document.createTextNode(text));
+    box.append(s);
+  };
+  if (state.layers.zones) for (const f of D.zones.features) if (state.zonesOn[f.properties.label]) item('sw', f.properties.label, { background: f.properties.color });
+  if (state.layers.dots || state.layers.outlines) item('sw', 'Town colors = region', { background: 'linear-gradient(90deg,#1f77b4,#e6550d,#2ca02c)' });
+  if (state.layers.dots) item('sw', 'No region', { background: '#9e9e9e', borderRadius: '50%' });
   if (state.layers.dispatch) {
-    item('<i class="dot tech"></i>', 'Tech home outside the service area');
-    item('<i class="dot"></i>', 'Dispatch town');
-    if (state.routeMode === 'neighbors') item('<i class="ln"></i>', 'Closest town');
-    if (state.routeMode === 'staff') item('<i class="ln staff"></i>', 'Nearest tech');
-    if (state.routeMode === 'selected') item('<i class="ln" style="border-top:4px solid #ffcf3d"></i>', 'Selected town\'s closest');
+    item('dot tech', 'Tech home outside the service area');
+    item('dot', 'Dispatch town');
+    if (state.routeMode === 'neighbors') item('ln', 'Closest town');
+    if (state.routeMode === 'staff') item('ln staff', 'Nearest tech');
+    if (state.routeMode === 'selected') item('ln', 'Selected town\'s closest', { borderTop: '4px solid #ffcf3d' });
   }
 }
 
@@ -992,14 +998,14 @@ $('#notesExport').addEventListener('click', () => {
     const t = townInfo(key);
     rows.push([t.name, t.state, t.techs.map(x => x.name).join(', '), getNote(key)]);
   }
-  download('﻿' + rows.map(r => r.map(escapeCSV).join(',')).join('\r\n'), 'Town_Notes.csv');
+  download('\uFEFF' + rows.map(r => r.map(escapeCSV).join(',')).join('\r\n'), 'Town_Notes.csv');
 });
 $('#notesImportBtn').addEventListener('click', () => $('#notesImportInput').click());
 $('#notesImportInput').addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0];
   if (!f) return;
   try {
-    const { updates, imported, skippedBlank, ambiguous } = importNotes(csvParse((await f.text()).replace(/^﻿/, '')), allKeys);
+    const { updates, imported, skippedBlank, ambiguous } = importNotes(csvParse((await f.text()).replace(/^\uFEFF/, '')), allKeys);
     Object.assign(notes, updates);
     writeStore(NOTES_KEY, notes);
     renderCard();

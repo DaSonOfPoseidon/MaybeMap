@@ -160,3 +160,16 @@ layers were built.
 map the CSS allows (landscape phones included).
 
 **Where:** Codex on PR #62 (the initial `fitBounds` in `app.js`).
+
+## A doc that says a check enforces more than it does
+
+AGENTS.md marked invariants "enforced by" the lint file when each rule covered only part of one:
+`raw-html` warns on HTML writes in `maybemap/web/*.js` but sees no tooltip or popup string, and
+`script-sri` looks for `integrity=` but not for a pinned version. A reviewer who reads "enforced"
+skips the rest.
+
+**Check:** a line pattern never covers a whole invariant, so the text says "partly checked" and leaves
+the rule to review in full. Don't list what the check covers in prose: the list drifts from the ERE and
+globs.
+
+**Where:** the pre-push gate on `chore/77-hygiene-lint`.
